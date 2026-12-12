@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diário de Leitura</title>
+<style>
+  :root {
+    --bg: #f4f1ea; --card: #ffffff; --ink: #2b2b2b; --muted: #777;
+    --accent: #7a4b2a; --accent2: #c9a27c; --ok: #3d8b5f; --danger: #b3402f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); }
+  header { background: var(--accent); color: #fff; padding: 18px 20px; }
+  header h1 { margin: 0; font-size: 1.4rem; }
+  main { max-width: 900px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+  .card { background: var(--card); border-radius: 12px; padding: 16px;
+          box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .card h2 { margin: 0 0 12px; font-size: 1.1rem; color: var(--accent); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  label { display: flex; flex-direction: column; font-size: .8rem; color: var(--muted); gap: 4px; flex: 1; min-width: 120px; }
+  input, select, textarea { padding: 9px 10px; border: 1px solid #ccc; border-radius: 8px;
+          font-size: 1rem; font-family: inherit; }
+  button { padding: 10px 16px; border: 0; border-radius: 8px; background: var(--accent);
+           color: #fff; font-size: .95rem; cursor: pointer; }
+  button:hover { opacity: .9; }
+  button.secondary { background: #e8e1d6; color: var(--ink); }
+  button.danger { background: var(--danger); }
+  button.small { padding: 4px 9px; font-size: .8rem; }
+  .progress { height: 22px; background: #eee; border-radius: 11px; overflow: hidden; margin: 8px 0 14px; }
+  .progress > div { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--ok));
+                    color: #fff; font-size: .8rem; text-align: right; padding-right: 8px;
+                    line-height: 22px; transition: width .4s; min-width: 30px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .stat { background: #faf7f2; border-radius: 10px; padding: 10px; text-align: center; }
+  .stat b { display: block; font-size: 1.4rem; color: var(--accent); }
+  .stat span { font-size: .75rem; color: var(--muted); }
+  .chart { display: flex; align-items: flex-end; gap: 4px; height: 120px; padding-top: 10px; }
+  .bar { flex: 1; background: var(--accent2); border-radius: 4px 4px 0 0; position: relative; min-height: 2px; }
+  .bar.today { background: var(--accent); }
+  .bar span { position: absolute; top: -16px; left: 0; right: 0; text-align: center; font-size: .65rem; color: var(--muted); }
+  .labels { display: flex; gap: 4px; }
+  .labels div { flex: 1; text-align: center; font-size: .6rem; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #eee; }
+  th { color: var(--muted); font-weight: 600; font-size: .78rem; }
+  .empty { color: var(--muted); text-align: center; padding: 16px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header><h1>📚 Diário de Leitura</h1></header>
+<main>
+
+  <section class="card">
+    <h2>Meu livro</h2>
+    <div class="row">
+      <label>Livro atual
+        <select id="bookSelect"></select>
+      </label>
+      <button class="secondary" id="btnNewBook">+ Novo livro</button>
+      <button class="danger" id="btnDelBook">Excluir livro</button>
+    </div>
+
+    <form id="bookForm" class="hidden" style="margin-top:14px">
+      <div class="row">
+        <label>Título <input id="bTitle" required></label>
+        <label>Autor <input id="bAuthor"></label>
+        <label style="max-width:150px">Total de páginas <input id="bPages" type="number" min="1" required></label>
+        <button type="submit">Salvar livro</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="mainArea" class="hidden" style="display:grid;gap:16px">
+    <section class="card">
+      <h2 id="bookTitle"></h2>
+      <div class="progress"><div id="progressBar" style="width:0%">0%</div></div>
+      <div class="stats">
+        <div class="stat"><b id="sRead">0</b><span>páginas lidas</span></div>
+        <div class="stat"><b id="sLeft">0</b><span>páginas restantes</span></div>
+        <div class="stat"><b id="sAvg">0</b><span>média por dia</span></div>
+        <div class="stat"><b id="sStreak">0</b><span>dias seguidos</span></div>
+        <div class="stat"><b id="sEnd">—</b><span>previsão de término</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Registrar leitura</h2>
+      <form id="entryForm">
+        <div class="row">
+          <label>Data <input id="eDate" type="date" required></label>
+          <label>Páginas lidas <input id="ePages" type="number" min="1" required></label>
+          <label style="flex:2">Anotação (opcional) <input id="eNote" placeholder="Capítulo, impressões..."></label>
+          <button type="submit">Adicionar</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Últimos 14 dias</h2>
+      <div class="chart" id="chart"></div>
+      <div class="labels" id="chartLabels"></div>
+    </section>
+
+    <section class="card">
+      <h2>Histórico</h2>
+      <div id="history"></div>
+    </section>
+  </section>
+
+  <section class="card">
+    <h2>Backup</h2>
+    <div class="row">
+      <button class="secondary" id="btnJson">Exportar JSON</button>
+      <button class="secondary" id="btnCsv">Exportar CSV</button>
+      <button class="secondary" id="btnImport">Importar JSON</button>
+      <input type="file" id="fileImport" accept=".json" class="hidden">
+    </div>
+  </section>
+</main>
+
+<script>
+const KEY = 'diario-leitura-v1';
+let state = JSON.parse(localStorage.getItem(KEY)) || { books: [], currentId: null };
+
+const $ = id => document.getElementById(id);
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'&quot;',"'":'&#39;'}[c]));
+
+function fmtDate(d) { // Date -> YYYY-MM-DD (local)
+  const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,'0'), day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function parseDate(s) { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); }
+function br(s) { const [y,m,d] = s.split('-'); return `${d}/${m}/${y}`; }
+const today = () => fmtDate(new Date());
+const currentBook = () => state.books.find(b => b.id === state.currentId);
+
+function render() {
+  // Seletor de livros
+  const sel = $('bookSelect');
+  sel.innerHTML = state.books.length
+    ? state.books.map(b => `<option value="${b.id}" ${b.id===state.currentId?'selected':''}>${esc(b.title)}</option>`).join('')
+    : '<option>Nenhum livro cadastrado</option>';
+  $('btnDelBook').classList.toggle('hidden', !state.books.length);
+
+  const book = currentBook();
+  $('mainArea').classList.toggle('hidden', !book);
+  if (!book) return;
+
+  const total = book.entries.reduce((s, e) => s + e.pages, 0);
+  const left = Math.max(book.totalPages - total, 0);
+  const pct = Math.min(100, Math.round(total / book.totalPages * 100));
+
+  $('bookTitle').textContent = book.title + (book.author ? ' — ' + book.author : '');
+  $('progressBar').style.width = Math.max(pct, 6) + '%';
+  $('progressBar').textContent = pct + '%';
+  $('sRead').textContent = total;
+  $('sLeft').textContent = left;
+
+  // Média e previsão
+  let avg = 0, endText = '—';
+  if (book.entries.length) {
+    const first = book.entries.map(e => e.date).sort()[0];
+    const days = Math.max(1, Math.round((parseDate(today()) - parseDate(first)) / 86400000) + 1);
+    avg = total / days;
+    if (left === 0) endText = 'Concluído 🎉';
+    else if (avg > 0) {
+      const d = parseDate(today());
+      d.setDate(d.getDate() + Math.ceil(left / avg));
+      endText = br(fmtDate(d));
+    }
+  }
+  $('sAvg').textContent = avg ? avg.toFixed(1) : 0;
+  $('sEnd').textContent = endText;
+  $('sEnd').style.fontSize = endText.length > 10 ? '1rem' : '1.4rem';
+
+  // Sequência
+  const daysWithReading = new Set(book.entries.map(e => e.date));
+  let streak = 0; const cur = parseDate(today());
+  if (!daysWithReading.has(fmtDate(cur))) cur.setDate(cur.getDate() - 1);
+  while (daysWithReading.has(fmtDate(cur))) { streak++; cur.setDate(cur.getDate() - 1); }
+  $('sStreak').textContent = streak;
+
+  renderChart(book);
+  renderHistory(book);
+}
+
+function renderChart(book) {
+  const days = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    days.push(fmtDate(d));
+  }
+  const vals = days.map(d => book.entries.filter(e => e.date === d).reduce((s, e) => s + e.pages, 0));
+  const max = Math.max(...vals, 1);
+  $('chart').innerHTML = vals.map((v, i) =>
+    `<div class="bar ${days[i]===today()?'today':''}" style="height:${v/max*100}%">${v?`<span>${v}</span>`:''}</div>`).join('');
+  $('chartLabels').innerHTML = days.map(d => `<div>${d.slice(8)}/${d.slice(5,7)}</div>`).join('');
+}
+
+function renderHistory(book) {
+  const list = [...book.entries].sort((a, b) => b.date.localeCompare(a.date));
+  if (!list.length) { $('history').innerHTML = '<div class="empty">Nenhuma leitura registrada ainda.</div>'; return; }
+  let acc = book.entries.reduce((s, e) => s + e.pages, 0);
+  $('history').innerHTML = `<table>
+    <tr><th>Data</th><th>Páginas</th><th>Acumulado</th><th>Anotação</th><th></th></tr>
+    ${list.map(e => {
+      const cumulative = book.entries.filter(x => x.date <= e.date).reduce((s, x) => s + x.pages, 0);
+      return `<tr>
+        <td>${br(e.date)}</td><td>${e.pages}</td><td>${cumulative}</td>
+        <td>${esc(e.note)}</td>
+        <td><button class="danger small" data-del="${e.id}">✕</button></td></tr>`;
+    }).join('')}
+  </table>`;
+}
+
+// Eventos
+$('bookSelect').onchange = e => { state.currentId = e.target.value; save(); render(); };
+$('btnNewBook').onclick = () => $('bookForm').classList.toggle('hidden');
+
+$('bookForm').onsubmit = e => {
+  e.preventDefault();
+  const book = { id: uid(), title: $('bTitle').value.trim(), author: $('bAuthor').value.trim(),
+                 totalPages: parseInt($('bPages').value), entries: [] };
+  state.books.push(book); state.currentId = book.id; save();
+  e.target.reset(); e.target.classList.add('hidden'); render();
+};
+
+$('btnDelBook').onclick = () => {
+  const b = currentBook(); if (!b) return;
+  if (!confirm(`Excluir "${b.title}" e todo o histórico?`)) return;
+  state.books = state.books.filter(x => x.id !== b.id);
+  state.currentId = state.books[0]?.id || null; save(); render();
+};
+
+$('entryForm').onsubmit = e => {
+  e.preventDefault();
+  const book = currentBook(); if (!book) return;
+  book.entries.push({ id: uid(), date: $('eDate').value, pages: parseInt($('ePages').value), note: $('eNote').value.trim() });
+  save(); $('ePages').value = ''; $('eNote').value = ''; render();
+};
+
+$('history').onclick = e => {
+  const id = e.target.dataset.del; if (!id) return;
+  const book = currentBook();
+  book.entries = book.entries.filter(x => x.id !== id); save(); render();
+};
+
+function download(name, content, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+$('btnJson').onclick = () => download(`leitura-backup-${today()}.json`, JSON.stringify(state, null, 2), 'application/json');
+$('btnCsv').onclick = () => {
+  const rows = [['Livro','Autor','Data','Páginas','Anotação']];
+  state.books.forEach(b => b.entries.forEach(e => rows.push([b.title, b.author, e.date, e.pages, e.note])));
+  const csv = rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g,'""')}"`).join(',')).join('\n');
+  download(`leitura-${today()}.csv`, '\ufeff' + csv, 'text/csv');
+};
+$('btnImport').onclick = () => $('fileImport').click();
+$('fileImport').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      if (!Array.isArray(data.books)) throw 0;
+      if (!confirm('Isso substituirá os dados atuais. Continuar?')) return;
+      state = data; save(); render();
+    } catch { alert('Arquivo inválido.'); }
+  };
+  r.readAsText(f); e.target.value = '';
+};
+
+$('eDate').value = today();
+if (!state.books.length) $('bookForm').classList.remove('hidden');
+render();
+</script>
+</body>
+</html>
